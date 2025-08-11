@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>🍅 Pomodoro – Készülök</title>
+  <style>
+    :root{
+      --bg:#0f172a; /* slate-900 */
+      --panel:#111827; /* gray-900 */
+      --muted:#94a3b8; /* slate-400 */
+      --text:#e5e7eb; /* gray-200 */
+      --accent:#f43f5e; /* rose-500 */
+      --accent-2:#22c55e; /* green-500 */
+      --warn:#f59e0b; /* amber-500 */
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+      --radius:18px;
+    }
+    * { box-sizing: border-box }
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(1200px 800px at 10% -10%, #1f2937 0%, var(--bg) 40%),
+                  radial-gradient(1200px 800px at 110% 110%, #111827 0%, var(--bg) 40%);
+      color: var(--text);
+      min-height:100dvh;
+      display:grid; place-items:center; padding:24px;
+    }
+    .app{ width:min(950px, 100%); display:grid; gap:18px }
+    header{ display:flex; align-items:center; justify-content:space-between; gap:12px }
+    .title{ display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.2px }
+    .title .brand{ font-size:28px }
+    .title small{ color:var(--muted) }
+    .panel{ background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(0,0,0,.05));
+            border:1px solid rgba(255,255,255,.06); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .grid{ display:grid; grid-template-columns: 1.5fr 1fr; gap:18px }
+    @media (max-width:900px){ .grid{ grid-template-columns: 1fr } }
+
+    .timer{ padding:28px }
+    .timer-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px }
+    .state{ display:flex; align-items:center; gap:8px; color:var(--muted); font-weight:600 }
+    .state .pill{ padding:6px 10px; border-radius:999px; background:rgba(255,255,255,.06); color:var(--text); border:1px solid rgba(255,255,255,.08) }
+    .bigtime{ font-variant-numeric: tabular-nums; font-size: clamp(44px, 10vw, 86px); font-weight:900; letter-spacing:2px; text-align:center; margin:6px 0 16px }
+    .progress{ height:10px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.08); border-radius:999px; overflow:hidden }
+    .progress > div{ height:100%; background: linear-gradient(90deg, var(--accent), #fb7185); width:0% }
+
+    .controls{ display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:16px }
+    button{ background:#0b1220; color:var(--text); border:1px solid rgba(255,255,255,.08); padding:12px 16px; border-radius:12px; font-weight:700; cursor:pointer }
+    button.primary{ background:var(--accent); border-color:transparent }
+    button.secondary{ background:#0b1220 }
+    button.ghost{ background:transparent }
+    button:disabled{ opacity:.5; cursor:not-allowed }
+
+    .settings{ padding:22px }
+    .settings h3{ margin:0 0 12px }
+    .row{ display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px }
+    .field{ display:flex; flex-direction:column; gap:6px }
+    .field label{ color:var(--muted); font-size:14px }
+    input[type=number]{ width:100%; padding:12px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.1); background:#0b1220; color:var(--text) }
+    .hint{ color:var(--muted); font-size:13px }
+    .switch{ display:flex; gap:10px; align-items:center }
+
+    .sessionbar{ display:flex; gap:6px; flex-wrap:wrap; margin-top:10px }
+    .dot{ width:14px; height:14px; border-radius:999px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.1) }
+    .dot.done{ background: var(--accent-2); border-color: rgba(34,197,94,.8) }
+    .dot.active{ background: var(--warn); border-color: rgba(245,158,11,.8) }
+
+    footer{ color:var(--muted); text-align:center; font-size:13px; margin-top:10px }
+    a{ color:#60a5fa }
+    /* --- Light (mindfulness) téma --- */
+body[data-theme="light"]{
+  background: radial-gradient(1200px 800px at 10% -10%, #ffffff 0%, #f8fafc 40%),
+              radial-gradient(1200px 800px at 110% 110%, #f1f5f9 0%, #f8fafc 40%);
+  color:#1f2937;
+}
+body[data-theme="light"] .panel{
+  background: linear-gradient(180deg, rgba(0,0,0,.02), rgba(0,0,0,.01));
+  border:1px solid rgba(0,0,0,.06);
+}
+body[data-theme="light"] .title small{ color:#64748b }
+body[data-theme="light"] .state .pill{ background:rgba(0,0,0,.04); color:#1f2937; border:1px solid rgba(0,0,0,.08) }
+body[data-theme="light"] .progress{ background:rgba(0,0,0,.06); border:1px solid rgba(0,0,0,.08) }
+body[data-theme="light"] .progress > div{ background: linear-gradient(90deg, #38bdf8, #7dd3fc) }
+body[data-theme="light"] button{ background:#ffffff; color:#1f2937; border:1px solid rgba(0,0,0,.12) }
+body[data-theme="light"] button.primary{ background:#38bdf8; color:#ffffff; border-color:transparent }
+body[data-theme="light"] button.secondary{ background:#ffffff }
+body[data-theme="light"] input[type=number]{ background:#ffffff; color:#1f2937; border:1px solid rgba(0,0,0,.12) }
+body[data-theme="light"] .dot{ background:rgba(0,0,0,.06); border-color: rgba(0,0,0,.10) }
+body[data-theme="light"] .dot.done{ background:#22c55e; border-color: rgba(34,197,94,.6) }
+body[data-theme="light"] .dot.active{ background:#f59e0b; border-color: rgba(245,158,11,.6) }
+body[data-theme="light"] a{ color:#2563eb }
+body[data-theme="light"] .hint{ color:#475569 }
+
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title">
+        <div class="brand" id="brand">🍅 Pomodoro</div>
+        <small id="subtitle">Fókusz mód</small>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center">
+        <button id="themeBtn" class="ghost" title="Téma váltása (világos/sötét)">🌙 Dark</button>
+        <button id="notifyBtn" class="ghost" title="Értesítések engedélyezése">🔔 Eng. értesítés</button>
+        <button id="soundBtn" class="ghost" title="Hang jelzés próba">🔊 Hang próba</button>
+        <button id="resetBtn" class="ghost" title="Visszaállítás">↺ Reset</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- TIMER PANEL -->
+      <section class="panel timer">
+        <div class="timer-head">
+          <div class="state">
+            <span class="pill" id="statePill">🍅 Fókusz</span>
+            <span id="cycleInfo" class="hint">Ciklus: 0 / 0</span>
+          </div>
+          <div class="sessionbar" id="sessionBar" aria-label="Ütemezett pomodorók"></div>
+        </div>
+
+        <div class="bigtime" id="clock">00:00</div>
+        <div class="progress" aria-label="Hátralévő idő">
+          <div id="progressFill"></div>
+        </div>
+
+        <div class="controls">
+          <button id="startBtn" class="primary">▶ Start</button>
+          <button id="pauseBtn" class="secondary" disabled>⏸ Szünet</button>
+          <button id="skipBtn" class="secondary" disabled>⏭ Ugrás</button>
+          <button id="stopBtn" class="ghost" disabled>■ Stop</button>
+        </div>
+      </section>
+
+      <!-- SETTINGS PANEL -->
+      <section class="panel settings">
+        <h3>Beállítások</h3>
+        <div class="row">
+          <div class="field">
+            <label>Pomodoro darabszám</label>
+            <input id="totalSessions" type="number" min="1" max="48" step="1" />
+          </div>
+          <div class="field">
+            <label>Hosszú szünet minden N. pomodoro után</label>
+            <input id="longEvery" type="number" min="2" max="12" step="1" />
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>Fókusz hossza (perc)</label>
+            <input id="focusMin" type="number" min="1" max="120" step="1" />
+          </div>
+          <div class="field">
+            <label>Rövid szünet (perc)</label>
+            <input id="shortMin" type="number" min="1" max="60" step="1" />
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>Hosszú szünet (perc)</label>
+            <input id="longMin" type="number" min="1" max="90" step="1" />
+          </div>
+          <div class="field">
+            <label>Automatikus folytatás</label>
+            <div class="switch"><input id="autoRun" type="checkbox" /><span class="hint">Fázisváltáskor magától indul</span></div>
+          </div>
+        </div>
+        <div class="hint">A beállítások automatikusan mentésre kerülnek (localStorage).</div>
+      </section>
+    </div>
+
+    <footer>
+      Tipp: hagyd nyitva az oldalt, és engedélyezd az értesítéseket – a címsor (fül) is jelezni fog. Mobilon rezgést is küldünk.
+    </footer>
+  </div>
+
+  <script>
+    // --- Állapot ---
+    const state = {
+      total: 8,
+      longEvery: 4,
+      focusMin: 25,
+      shortMin: 5,
+      longMin: 15,
+      autoRun: true,
+
+      // futás közbeni
+      sessionIndex: 0, // 0-alapú
+      phase: 'idle',   // 'focus' | 'short' | 'long' | 'idle' | 'paused'
+      startedAt: null,
+      durationMs: 0,
+      elapsedPauseMs: 0,
+      lastTick: 0,
+      timer: null,
+      wasRunning: false
+    };
+
+    // --- Elemszelektorok ---
+    const $ = sel => document.querySelector(sel);
+    const clock = $('#clock');
+    const pill = $('#statePill');
+    const cycleInfo = $('#cycleInfo');
+    const progressFill = $('#progressFill');
+    const sessionBar = $('#sessionBar');
+    const brand = $('#brand');
+    const subtitle = $('#subtitle');
+
+    const inputs = {
+      totalSessions: $('#totalSessions'),
+      longEvery: $('#longEvery'),
+      focusMin: $('#focusMin'),
+      shortMin: $('#shortMin'),
+      longMin: $('#longMin'),
+      autoRun: $('#autoRun')
+    };
+
+const buttons = {
+  start: $('#startBtn'),
+  pause: $('#pauseBtn'),
+  skip: $('#skipBtn'),
+  stop: $('#stopBtn'),
+  notify: $('#notifyBtn'),
+  sound: $('#soundBtn'),
+  reset: $('#resetBtn'),
+  theme: $('#themeBtn') // +++
+};
+
+    // --- Téma (dark/light) ---
+const THEME_KEY = 'pomodoro_theme_v1';
+const initialTheme = (localStorage.getItem(THEME_KEY) || 'dark');
+function setTheme(t){
+  document.body.setAttribute('data-theme', t);
+  try{ localStorage.setItem(THEME_KEY, t); }catch(e){}
+  if(buttons.theme){ buttons.theme.textContent = t==='light' ? '🌞 Light' : '🌙 Dark'; }
+}
+
+
+    // --- Perzisztencia ---
+    const LS_KEY = 'pomodoro_settings_v1';
+    const loadSettings = () => {
+      try{
+        const raw = localStorage.getItem(LS_KEY);
+        if(!raw) return;
+        const s = JSON.parse(raw);
+        Object.assign(state, {
+          total: clamp(s.total,1,48) ?? state.total,
+          longEvery: clamp(s.longEvery,2,12) ?? state.longEvery,
+          focusMin: clamp(s.focusMin,1,120) ?? state.focusMin,
+          shortMin: clamp(s.shortMin,1,60) ?? state.shortMin,
+          longMin: clamp(s.longMin,1,90) ?? state.longMin,
+          autoRun: !!s.autoRun
+        });
+      }catch(e){ console.warn('Nem sikerült betölteni a beállításokat', e); }
+    }
+    const saveSettings = () => {
+      const s = {
+        total: state.total,
+        longEvery: state.longEvery,
+        focusMin: state.focusMin,
+        shortMin: state.shortMin,
+        longMin: state.longMin,
+        autoRun: state.autoRun
+      };
+      localStorage.setItem(LS_KEY, JSON.stringify(s));
+    }
+
+    // --- Utils ---
+    function clamp(n, min, max){ return Math.max(min, Math.min(max, Number(n))) }
+    function mmss(ms){
+      const t = Math.max(0, Math.round(ms/1000));
+      const m = Math.floor(t/60).toString().padStart(2,'0');
+      const s = Math.floor(t%60).toString().padStart(2,'0');
+      return `${m}:${s}`;
+    }
+    function vibe(){ if('vibrate' in navigator) navigator.vibrate([100,80,100]); }
+
+    // --- Hang (WebAudio) ---
+    let audioCtx;
+    function beep(){
+      try{
+        if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.connect(g); g.connect(audioCtx.destination);
+        o.type = 'sine'; o.frequency.value = 880; g.gain.value=.0001;
+        o.start();
+        // kis "pling" boríték
+        const now = audioCtx.currentTime;
+        g.gain.exponentialRampToValueAtTime(0.2, now + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.00001, now + 0.4);
+        o.stop(now + 0.45);
+      }catch(e){ console.warn('Hang nem játszható le:', e); }
+    }
+
+    // --- Értesítések ---
+    function notify(title, body){
+      try{
+        if(Notification.permission === 'granted'){
+          const n = new Notification(title, { body });
+          setTimeout(() => n.close(), 6000);
+        }
+      }catch(e){ /* csend */ }
+    }
+
+    // --- UI frissítés ---
+    function renderInputs(){
+      inputs.totalSessions.value = state.total;
+      inputs.longEvery.value = state.longEvery;
+      inputs.focusMin.value = state.focusMin;
+      inputs.shortMin.value = state.shortMin;
+      inputs.longMin.value = state.longMin;
+      inputs.autoRun.checked = state.autoRun;
+    }
+    function renderSessionDots(){
+      sessionBar.innerHTML = '';
+      for(let i=0;i<state.total;i++){
+        const d = document.createElement('div');
+        d.className = 'dot' + (i < state.sessionIndex ? ' done' : (i===state.sessionIndex && state.phase!=='idle' ? ' active' : ''));
+        sessionBar.appendChild(d);
+      }
+    }
+    function phaseEmoji(){
+      switch(state.phase){
+        case 'focus': return '🍅';
+        case 'short': return '☕';
+        case 'long': return '🧘';
+        case 'paused': return '⏸️';
+        default: return '⏹️';
+      }
+    }
+    function updateHeader(){
+      const map = {focus:'Fókusz', short:'Rövid szünet', long:'Hosszú szünet', paused:'Szüneteltetve', idle:'Készenlét'};
+      const txt = map[state.phase] || 'Készenlét';
+      pill.textContent = `${phaseEmoji()} ${txt}`;
+      subtitle.textContent = txt;
+      brand.textContent = `${phaseEmoji()} Pomodoro`;
+      cycleInfo.textContent = `Ciklus: ${Math.min(state.sessionIndex, state.total)} / ${state.total}`;
+    }
+    function updateTitle(timeStr){
+      const map = {focus:'🍅', short:'☕', long:'🧘', paused:'⏸️', idle:'⏹️'};
+      const emoji = map[state.phase] || '⏹️';
+      document.title = `${emoji} ${timeStr || ''} Pomodoro`;
+    }
+
+    function renderTimer(){
+      const now = performance.now();
+      let left = Math.max(0, state.durationMs - (now - state.startedAt - state.elapsedPauseMs));
+      clock.textContent = mmss(left);
+      const ratio = Math.max(0, Math.min(1, 1 - left / state.durationMs));
+      progressFill.style.width = `${ratio*100}%`;
+      updateTitle(mmss(left));
+      if(left <= 0){ nextPhase(); }
+    }
+
+    function setPhase(phase, durationMin){
+      state.phase = phase;
+      state.durationMs = (durationMin * 60 * 1000) | 0;
+      state.startedAt = performance.now();
+      state.elapsedPauseMs = 0;
+      state.lastTick = state.startedAt;
+      updateHeader();
+      renderSessionDots();
+      renderTimer();
+    }
+
+    function startTimer(){
+      if(state.timer) return; // már fut
+      state.wasRunning = true;
+      state.startedAt = performance.now() - (state.lastTick - state.startedAt);
+      state.timer = setInterval(renderTimer, 250);
+      buttons.start.disabled = true;
+      buttons.pause.disabled = false;
+      buttons.skip.disabled = false;
+      buttons.stop.disabled = false;
+    }
+    function pauseTimer(){
+      if(!state.timer) return;
+      clearInterval(state.timer); state.timer = null;
+      state.phase = 'paused';
+      state.elapsedPauseMs += performance.now() - state.lastTick;
+      state.lastTick = performance.now();
+      updateHeader();
+      buttons.start.disabled = false;
+      buttons.pause.disabled = true;
+    }
+    function resumeTimer(){
+      if(state.timer) return;
+      state.phase = inferPhaseByDuration();
+      state.lastTick = performance.now();
+      startTimer();
+    }
+    function stopTimer(){
+      if(state.timer){ clearInterval(state.timer); state.timer = null; }
+      state.phase = 'idle';
+      state.startedAt = null;
+      state.durationMs = 0;
+      state.wasRunning = false;
+      buttons.start.disabled = false;
+      buttons.pause.disabled = true;
+      buttons.skip.disabled = true;
+      buttons.stop.disabled = true;
+      updateHeader();
+      updateTitle('Kész');
+      renderSessionDots();
+      clock.textContent = '00:00';
+      progressFill.style.width = '0%';
+    }
+
+    function inferPhaseByDuration(){
+      // Ha a jelenlegi blokk a lefoglalt időhöz tartozik, akkor a korábbi phase-t találjuk ki az emoji alapján.
+      // Itt egyszerűen: ha sessionIndex < total -> fókusz/szünet döntés volt, de pause után maradjon az előző fázis.
+      return (state.sessionIndex < state.total) ? 'focus' : 'short';
+    }
+
+    function nextPhase(){
+      clearInterval(state.timer); state.timer = null;
+      // Vége egy blokknak
+      beep(); vibe();
+      const afterFocus = () => {
+        // eldönteni: hosszú vagy rövid szünet
+        const isLong = ((state.sessionIndex % state.longEvery) === 0);
+        if(isLong){
+          notify('Hosszú szünet ideje!','Jutalom jár: pihenj egy nagyobbat.');
+          setPhase('long', state.longMin);
+        } else {
+          notify('Rövid szünet ideje!','Igyál vizet, mozgasd át magad.');
+          setPhase('short', state.shortMin);
+        }
+        if(state.autoRun) startTimer();
+      };
+
+      if(state.phase === 'focus'){
+        // Befejeztünk egy fókusz blokkot
+        notify('Fókusz kész!','Szép munka, jöhet a szünet.');
+        state.sessionIndex++;
+        renderSessionDots();
+        if(state.sessionIndex >= state.total){
+          // minden kész
+          notify('🎉 Kész a mai sorozat!','Mind a(z) '+state.total+' pomodoro megvolt.');
+          brand.textContent = '🎉 Pomodoro kész';
+          subtitle.textContent = 'Gratulálok!';
+          document.title = '🎉 Kész – Pomodoro';
+          buttons.pause.disabled = true;
+          buttons.skip.disabled = true;
+          return stopTimer();
+        }
+        afterFocus();
+        return;
+      }
+
+      if(state.phase === 'short' || state.phase === 'long'){
+        notify('Szünet vége','Vissza a fókuszhoz!');
+        setPhase('focus', state.focusMin);
+        if(state.autoRun) startTimer();
+        return;
+      }
+    }
+
+    function skipPhase(){
+      // manuális ugrás a következő fázisra
+      nextPhase();
+    }
+
+    function initializeRun(){
+      state.sessionIndex = 0;
+      renderSessionDots();
+      setPhase('focus', state.focusMin);
+      startTimer();
+    }
+
+    // --- Eseménykezelők ---
+    function bindEvents(){
+      // inputok
+      inputs.totalSessions.addEventListener('input', e=>{ state.total = clamp(e.target.value,1,48); saveSettings(); renderSessionDots(); updateHeader(); });
+      inputs.longEvery.addEventListener('input', e=>{ state.longEvery = clamp(e.target.value,2,12); saveSettings(); });
+      inputs.focusMin.addEventListener('input', e=>{ state.focusMin = clamp(e.target.value,1,120); saveSettings(); });
+      inputs.shortMin.addEventListener('input', e=>{ state.shortMin = clamp(e.target.value,1,60); saveSettings(); });
+      inputs.longMin.addEventListener('input', e=>{ state.longMin = clamp(e.target.value,1,90); saveSettings(); });
+      inputs.autoRun.addEventListener('change', e=>{ state.autoRun = !!e.target.checked; saveSettings(); });
+
+      // gombok
+      buttons.start.addEventListener('click', ()=>{
+        if(state.phase==='idle' || !state.wasRunning){ initializeRun(); }
+        else resumeTimer();
+      });
+      buttons.pause.addEventListener('click', ()=>{ pauseTimer(); });
+      buttons.stop.addEventListener('click', ()=>{ stopTimer(); });
+      buttons.skip.addEventListener('click', ()=>{ skipPhase(); });
+      buttons.notify.addEventListener('click', async ()=>{
+        try{
+          if(!('Notification' in window)) return alert('A böngésződ nem támogatja az értesítéseket.');
+          const p = await Notification.requestPermission();
+          if(p==='granted') notify('Értesítések engedélyezve','Készen állunk jelezni a váltásokat.');
+        }catch(e){ /* csend */ }
+      });
+      buttons.sound.addEventListener('click', ()=>{ beep(); });
+      buttons.reset.addEventListener('click', ()=>{
+        stopTimer();
+        loadSettings(); renderInputs(); renderSessionDots(); updateHeader(); updateTitle('Készenlét');
+      });
+
+              if(buttons.theme){
+          buttons.theme.addEventListener('click', ()=>{
+            const next = (document.body.getAttribute('data-theme') === 'light') ? 'dark' : 'light';
+            setTheme(next);
+          });
+        }
+
+
+      // oldal elhagyás
+      window.addEventListener('beforeunload', (e)=>{
+        if(state.timer){ e.preventDefault(); e.returnValue = ''; }
+      });
+    }
+
+    // --- Init ---
+    (function init(){
+      loadSettings();
+      renderInputs();
+      renderSessionDots();
+      updateHeader();
+      setTheme(initialTheme);
+      updateTitle('Készenlét');
+      bindEvents();
+      clock.textContent = mmss(state.focusMin*60*1000);
+    })();
+  </script>
+</body>
+</html>
